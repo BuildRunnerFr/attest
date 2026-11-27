@@ -2,92 +2,167 @@
 
 Structure d'un rapport d'audit bancaire : synthèse pour la direction, périmètre et méthode, tableau
 des constats, constats détaillés (critère / constat / risque / recommandation), annexes de traçabilité.
+
+La synthèse s'ouvre sur ce qui fait Attest : le verdict avant et après remédiation, puis la chaîne de preuve,
+une ligne par contrôle (test, changement approuvé, re-test, scellé). Le mouvement ne joue que sur le rapport
+terminé ; à l'impression et en PDF tout est figé dans son état final.
 """
 import html
 import json
 import re
 from pathlib import Path
 
-from . import config
+from . import config, theme
 from .i18n import t
 
 CSS = """
-:root{--ink:#14171c;--mute:#5d6470;--line:#dfe2e7;--paper:#fff;--bg:#eef0f3;--navy:#0f2747;
---crit:#8a1c1c;--high:#c2410c;--med:#a16207;--low:#4b5563;--ok:#166534;--ko:#b91c1c;--rev:#a16207}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.doc{max-width:1060px;margin:0 auto;background:var(--paper);box-shadow:0 1px 4px #0001}
-.band{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--navy);color:#dbe3ef;
- padding:8px 40px;font-size:12px;letter-spacing:.03em}
-.band b{color:#fff}
-.cover{padding:40px 40px 28px;border-bottom:1px solid var(--line)}
-.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
-h1{font:600 30px/1.2 Georgia,"Times New Roman",serif;margin:0 0 6px}
-.cover .sys{color:var(--mute);margin:0 0 22px}
-.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px;font-size:13px;color:var(--mute)}
-.meta b{color:var(--ink);font-weight:600}
-section{padding:30px 40px;border-bottom:1px solid var(--line)}
-h2{font:600 21px/1.25 Georgia,"Times New Roman",serif;margin:0 0 18px;color:var(--navy)}
-h3{font-size:15px;margin:22px 0 10px}
-.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:18px}
-.op{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.op span{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.op b{display:inline-block;margin-top:6px;font:600 20px/1.2 Georgia,serif}
-.op.insuffisant b{color:var(--crit)}.op.ameliorer b{color:var(--high)}.op.globalement b{color:var(--med)}.op.satisfaisant b{color:var(--ok)}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
-.kpi{background:#f6f7f9;border-radius:8px;padding:12px 14px}
-.kpi b{display:block;font:600 24px/1.1 Georgia,serif}.kpi span{font-size:12.5px;color:var(--mute)}
-.dist{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e5e7eb;margin:6px 0 4px}
-.dist i{display:block}.legend{font-size:12px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.doc{max-width:1080px;margin:0 auto;background:var(--paper);box-shadow:0 1px 2px #0f122208,0 30px 60px -40px #0f122240}
+.band{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 48px;border-bottom:1px solid var(--line);
+ font:500 11.5px/1.4 var(--mono);letter-spacing:.04em;color:var(--mute)}
+.band b{color:var(--ink);font-weight:600}
+.cover{padding:56px 48px 36px}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 16px;font:600 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-deep)}
+.eyebrow::before{content:"";width:26px;height:1px;background:currentColor}
+h1{font:700 40px/1.06 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 10px;text-wrap:balance}
+.cover .sys{font-size:16px;color:var(--mute);margin:0 0 28px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.meta span{padding:12px 16px 12px 0;font-size:12px;color:var(--mute)}
+.meta b{display:block;margin-top:2px;font-size:13.5px;font-weight:600;color:var(--ink)}
+section{padding:40px 48px 12px}
+h2{font:700 24px/1.2 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 22px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+h3{font:600 15.5px/1.3 var(--display);color:var(--ink);margin:28px 0 10px}
+
+/* le verdict : avant, après, et une pastille par contrôle */
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:26px}
+.verdict.one{grid-template-columns:minmax(0,1fr)}
+.op{border-radius:18px;padding:20px 22px;background:var(--wash)}
+.op span{display:block;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.op b{display:block;margin:10px 0 14px;font:700 34px/1 var(--display);letter-spacing:-.02em;color:var(--ink)}
+.op small{display:block;margin-top:9px;font-size:12.5px;color:var(--mute)}
+.op.insuffisant{background:var(--ko-soft)}.op.insuffisant b{color:var(--crit)}
+.op.ameliorer{background:#fdeee3}.op.ameliorer b{color:var(--high)}
+.op.globalement{background:var(--rev-soft)}.op.globalement b{color:var(--med)}
+.op.satisfaisant{background:var(--ok-soft)}.op.satisfaisant b{color:var(--ok)}
+.pips{display:flex;gap:5px}
+.pips i{flex:0 1 26px;height:8px;border-radius:99px;background:var(--line2)}
+.pips i.pass{background:var(--ok)}.pips i.fail{background:var(--ko)}.pips i.review,.pips i.error{background:var(--rev)}
+.arrow{align-self:center;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;font:600 18px var(--display)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:12px}
+.kpi{padding:18px 16px 16px 0}.kpi+.kpi{padding-left:18px;border-left:1px solid var(--line)}
+.kpi b{display:block;font:700 34px/1 var(--display);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;margin-top:6px;font-size:12.5px;color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 26px;font:12px var(--mono);color:var(--mute)}.facts b{color:var(--ink);font-weight:600}
+.dist{display:flex;gap:3px;height:10px;margin:6px 0 8px}
+.dist i{display:block;border-radius:99px;transform-origin:0 50%}
+.legend{font-size:12px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+
+/* la chaîne de preuve : une ligne par contrôle, du test au re-test */
+.chain{border:1px solid var(--line);border-radius:18px;margin:12px 0 8px}
+.ch-row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,2fr);gap:8px 24px;align-items:center;padding:15px 20px}
+.ch-row+.ch-row{border-top:1px solid var(--line)}
+.ch-id .ref{font:600 11px var(--mono);color:var(--brand-deep)}
+.ch-t{display:block;margin-top:2px;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+.ch-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ch-steps li{position:relative;padding:22px 10px 0 0;font-size:11.5px;line-height:1.35;color:var(--mute)}
+.ch-steps li::before{content:"";position:absolute;left:14px;right:0;top:6px;height:2px;background:var(--line2);transform-origin:0 50%}
+.ch-steps li:last-child::before{display:none}
+.ch-steps i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--line2)}
+.ch-steps b{display:block;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.ch-steps small{display:block;font-size:11.5px;overflow-wrap:anywhere}
+.ch-steps .pass i{background:var(--ok);border-color:var(--ok)}.ch-steps .pass::before{background:var(--ok)}
+.ch-steps .fail i{background:var(--ko);border-color:var(--ko)}.ch-steps .fail::before{background:var(--ko)}
+.ch-steps .review i,.ch-steps .error i,.ch-steps .plan i{background:var(--rev);border-color:var(--rev)}
+.ch-steps .review::before,.ch-steps .error::before,.ch-steps .plan::before{background:var(--rev)}
+.ch-steps .done i{background:var(--brand);border-color:var(--brand)}.ch-steps .done::before{background:var(--brand)}
+.ch-steps .sealed i{background:var(--ink);border-color:var(--ink)}
+.ch-steps .sealed small{font-family:var(--mono);font-size:11px}
+.ch-steps .skip{opacity:.6}.ch-steps .skip i{border-style:dashed}
+
 ul.msgs{margin:6px 0 0;padding-left:20px}ul.msgs li{margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);
- border-bottom:2px solid var(--line);padding:8px 8px}
-td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+th{text-align:left;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);border-bottom:1px solid var(--line2);padding:8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
 .tbl{overflow-x:auto}
-.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;color:#fff}
-.sev-critique{background:var(--crit)}.sev-elevee{background:var(--high)}.sev-moyenne{background:var(--med)}.sev-faible{background:var(--low)}
-.st-pass{background:var(--ok)}.st-fail{background:var(--ko)}.st-review,.st-error{background:var(--rev)}.st-wait{background:#9ca3af}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px 2px 8px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.sev-critique{color:var(--crit);background:var(--ko-soft)}.sev-elevee{color:var(--high);background:#fdeee3}
+.sev-moyenne{color:var(--med);background:var(--rev-soft)}.sev-faible{color:var(--low);background:var(--wash)}
+.st-pass{color:var(--ok);background:var(--ok-soft)}.st-fail{color:var(--ko);background:var(--ko-soft)}
+.st-review,.st-error{color:var(--rev);background:var(--rev-soft)}.st-wait{color:var(--mute);background:var(--wash)}
 .fs{font-size:12px;font-weight:600;white-space:nowrap}.fs-closed{color:var(--ok)}.fs-open,.fs-rejected{color:var(--ko)}
 .fs-action_plan,.fs-pending{color:var(--med)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
-dl.kv{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;margin:0;font-size:13.5px}
-dl.kv dt{color:var(--mute)}dl.kv dd{margin:0}
-.card{border:1px solid var(--line);border-radius:12px;margin:0 0 20px;overflow:hidden;break-inside:avoid-page}
-.card .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#f7f8fa;border-bottom:1px solid var(--line)}
-.card .ref{font:600 12px ui-monospace,Menlo,monospace;color:var(--navy)}
-.card .ti{font-weight:600;flex:1;min-width:220px}
-.card .bd{padding:16px}
-.c4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-bottom:14px}
-.c4 h4{margin:0 0 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+dl.kv{display:grid;grid-template-columns:180px 1fr;gap:0;margin:0;font-size:13.5px}
+dl.kv dt,dl.kv dd{padding:8px 0;border-bottom:1px solid var(--line)}dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;color:var(--ink)}
+.card{border:1px solid var(--line);border-radius:18px;margin:0 0 22px;overflow:hidden;break-inside:avoid-page}
+.card .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+.card .ref{font:600 11.5px var(--mono);color:var(--brand-deep);background:var(--brand-soft);border-radius:6px;padding:2px 7px}
+.card .ti{font:600 16px/1.3 var(--display);color:var(--ink);flex:1;min-width:220px}
+.card .bd{padding:20px}
+.c4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px;margin-bottom:16px}
+.c4 h4{margin:0 0 5px;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
 .c4 p{margin:0}
-code,.mono{font:12.5px ui-monospace,Menlo,monospace}
-.obs{background:#f6f7f9;border-radius:6px;padding:2px 6px}
-.ev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:8px;display:block}
-figcaption{font-size:12px;color:var(--mute);margin-top:6px}
-.chg{margin-top:14px;border-left:3px solid var(--navy);background:#f4f6fa;border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px}
-.chg.manual{border-color:var(--med);background:#fdf8ec}
+code,.mono{font:12.5px var(--mono)}td.mono{white-space:nowrap}
+.obs{background:var(--wash);border-radius:6px;padding:2px 6px}
+.ev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0}figure img{width:100%;border:1px solid var(--line);border-radius:12px;display:block}
+figcaption{font-size:12px;color:var(--mute);margin-top:8px}
+.seal{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--wash);font:11px var(--mono);color:var(--text)}
+.seal .lock{color:var(--ok)}
+.chg{margin-top:16px;border-radius:14px;background:var(--brand-soft);padding:14px 16px;font-size:13px}
+.chg.manual{background:var(--rev-soft)}
 .chg ol{margin:6px 0 0;padding-left:18px}
-details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:12.5px}
-details pre{background:#16191f;color:#e5e7eb;padding:12px;border-radius:8px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}
-.compact .bd{padding:12px 16px}
-blockquote{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--line);color:var(--mute);font-size:12.5px;font-style:italic}
-.tb{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 7px;background:#eef1f5;color:var(--navy)}
-.tb.document,.tb.interview{background:#fdf3e1;color:#8a5a00}.tb.rejected{background:#fde8e8;color:var(--ko)}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mute);font-size:12.5px}
+details pre{background:#0f1222;color:#e6e8f2;padding:14px;border-radius:12px;overflow:auto;font:12px/1.55 var(--mono)}
+.compact .bd{padding:14px 20px}
+blockquote{margin:8px 0 0;padding:6px 12px;border-left:2px solid var(--line2);color:var(--mute);font-size:12.5px;font-style:italic}
+.tb{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--brand-soft);color:var(--brand-deep)}
+.tb.document,.tb.interview{background:var(--rev-soft);color:var(--med)}.tb.rejected{background:var(--ko-soft);color:var(--ko)}
 .small{font-size:12.5px;color:var(--mute)}
-.hash{font:11.5px ui-monospace,Menlo,monospace;color:var(--mute);word-break:break-all}
-.alert{border:1px solid #f1c27d;background:#fff8eb;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13.5px}
-.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-right:6px;animation:p 1s infinite}
-@keyframes p{50%{opacity:.25}}
-footer{padding:16px 40px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-@media screen and (max-width:720px){.band,.cover,section,footer{padding-left:16px;padding-right:16px}
- .two,.c4,.ev{grid-template-columns:1fr}dl.kv{grid-template-columns:1fr}h1{font-size:24px}
- .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media print{body{background:#fff;font-size:11px}.doc{box-shadow:none;max-width:none}.band{display:none}
- section{padding:14px 0;border:0}.cover{padding:0 0 14px}footer{display:none}h1{font-size:24px}
- h2{font-size:17px;break-after:avoid}.kpi b{font-size:18px}.card{break-inside:auto}figure{break-inside:avoid}
+.hash{font:11.5px var(--mono);color:var(--mute);word-break:break-all}
+.alert{border:1px solid #f1c27d;background:var(--rev-soft);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:13.5px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ko);margin-right:7px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+footer{padding:26px 48px 30px;font:11.5px var(--mono);color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+/* mouvement : seulement sur le rapport terminé (pendant l'audit la page se recharge toutes les 3 s) */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes settle{from{transform:translateY(18px)}to{transform:none}}
+body.final .cover>*{animation:rise .7s var(--ease) both}
+body.final .cover>:nth-child(2){animation-delay:.06s}body.final .cover>:nth-child(3){animation-delay:.12s}body.final .cover>:nth-child(4){animation-delay:.18s}
+body.final .op{animation:rise .7s .25s var(--ease) both}body.final .op+.arrow{animation:pop .5s .55s var(--ease) both}
+body.final .arrow+.op{animation-delay:.65s}
+body.final .pips i{animation:pop .4s var(--ease) both;animation-delay:calc(.7s + var(--n,0)*55ms)}
+body.final .arrow+.op .pips i{animation-delay:calc(1.1s + var(--n,0)*55ms)}
+body.final .kpi{animation:rise .6s var(--ease) both;animation-delay:calc(.5s + var(--n,0)*70ms)}
+body.final .dist i{animation:draw .9s 1s var(--ease) both}
+body.final .ch-steps li{animation:rise .5s var(--ease) both;animation-delay:calc(1.1s + var(--i,0)*70ms + var(--s,0)*150ms)}
+body.final .ch-steps li::before{animation:draw .5s var(--ease) both;animation-delay:calc(1.25s + var(--i,0)*70ms + var(--s,0)*150ms)}
+@supports (animation-timeline:view()){
+ body.final .card,body.final #s3 .tbl{animation:settle linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+}
+figure img{transition:transform .5s var(--ease),box-shadow .5s}
+@media (hover:hover){figure a:hover img{transform:scale(1.015);box-shadow:0 18px 40px -24px #0f122266}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@media screen and (max-width:720px){.band,.cover,section,footer{padding-left:18px;padding-right:18px}.cover{padding-top:34px}
+ .two,.c4,.ev{grid-template-columns:1fr}dl.kv{grid-template-columns:1fr}dl.kv dt{border:0;padding-bottom:0}h1{font-size:28px}
+ .verdict{grid-template-columns:1fr}.arrow{justify-self:center;transform:rotate(90deg)}.op b{font-size:28px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:14px 12px 12px 0}.kpi+.kpi{padding-left:0;border-left:0}
+ .kpi:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}.kpi:nth-child(n+3){border-top:1px solid var(--line)}
+ .ch-row{grid-template-columns:1fr;gap:12px}
+ .ch-steps{grid-template-columns:1fr;gap:10px}.ch-steps li{padding:0 0 0 26px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}
+ .ch-steps li::before{left:6px;right:auto;top:15px;bottom:-11px;width:2px;height:auto;transform-origin:50% 0}
+ body.final .ch-steps li::before{animation-name:drawv}.ch-steps small{overflow-wrap:normal}}
+@keyframes drawv{from{transform:scaleY(0)}to{transform:scaleY(1)}
+@media print{*,*::before,*::after{animation:none!important}body{background:#fff;font-size:11px}.doc{box-shadow:none;max-width:none}.band{display:none}
+ section{padding:14px 0}.cover{padding:0 0 14px}footer{display:none}h1{font-size:26px}
+ h2{font-size:17px;break-after:avoid}.kpi b,.op b{font-size:20px}.card{break-inside:auto}figure{break-inside:avoid}.ch-row{break-inside:avoid}
  #annexes{break-before:page}details{display:none}.live{display:none}figcaption{font-size:10px}
  table{font-size:10.5px}.pill{font-size:9.5px}}
 """
@@ -148,7 +223,7 @@ def figure(ev, label):
         if m.get("pii_found_by_model", m["pii_total"]) < m["pii_total"]:
             pii += f" ({t('f.pii_model').format(n=m['pii_found_by_model'])})"
     return (f'<figure><a href="{e(ev["image"])}" target="_blank"><img src="{e(ev["image"])}" alt="{e(label)}"></a><figcaption><b>{e(label)}</b> — {e(corro)} '
-            f'{e(redact(i.get("comment", "")))}{e(pii)}<br><span class="hash">{e(ev["ts"])} · SHA-256 {e(ev["sha256"][:16])}…</span>'
+            f'{e(redact(i.get("comment", "")))}{e(pii)}<br><span class="seal">{theme.LOCK}{e(ev["ts"])} · SHA-256 {e(ev["sha256"][:16])}…</span>'
             f'</figcaption></figure>')
 
 
@@ -283,26 +358,67 @@ def write(state: dict, out: Path):
     running = state.get("running")
     dur = state.get("duration_s", 0)
 
-    # ---- 1. synthèse
-    ops = f'<div class="op {e(state.get("opinion_initial", ""))}"><span>{e(t("opinion.initial"))}</span><b>{e(t("op." + state["opinion_initial"])) if state.get("opinion_initial") else "…"}</b></div>'
-    if state.get("remediation_requested") and not running:
-        ops += f'<div class="op {e(state.get("opinion_final", ""))}"><span>{e(t("opinion.final"))}</span><b>{e(t("op." + state["opinion_final"]))}</b></div>'
+    # ---- 1. synthèse : le verdict, les chiffres, puis la chaîne de preuve
+    def final(x):
+        return x.get("status_after") or x.get("status_before")
+
+    def pips(status_of):
+        return '<div class="pips">' + "".join(f'<i class="{e(status_of(x) or "wait")}" style="--n:{i}"></i>' for i, x in enumerate(entries)) + "</div>"
+
+    def score(status_of):
+        return e(t("score").format(a=sum(1 for x in entries if status_of(x) == "pass"), n=len(entries))) if entries else ""
+
+    def op_card(key, label, status_of):
+        op = state.get(key)
+        return (f'<div class="op {e(op or "")}"><span>{e(t(label))}</span><b>{e(t("op." + op)) if op else "…"}</b>'
+                f'{pips(status_of)}<small>{score(status_of)}</small></div>')
+
+    with_after = bool(state.get("remediation_requested") and not running)
+    ops = op_card("opinion_initial", "opinion.initial", lambda x: x.get("status_before"))
+    if with_after:
+        ops += '<div class="arrow" aria-hidden="true">→</div>' + op_card("opinion_final", "opinion.final", final)
     approvals = sum(1 for d in state.get("decisions", []) if d["approved"])
-    kpis = "".join(f'<div class="kpi"><b>{v}</b><span>{e(t(k))}</span></div>' for k, v in [
-        ("k.controls", len(entries)), ("k.findings", len(findings)), ("k.closed", len(closed)),
-        ("k.open", len(still_open)), ("k.approvals", approvals), ("k.pii", pii),
-        ("k.duration", f"{dur // 60} min {dur % 60:02d} s"), ("k.cost", e(cost))])
+    kpis = "".join(f'<div class="kpi" style="--n:{i}"><b>{v}</b><span>{e(t(k))}</span></div>' for i, (k, v) in enumerate([
+        ("k.controls", len(entries)), ("k.findings", len(findings)), ("k.closed", len(closed)), ("k.open", len(still_open))]))
+    facts = "".join(f"<span><b>{v}</b> {e(t(k))}</span>" for k, v in [
+        ("k.approvals", approvals), ("k.pii", pii), ("k.duration", f"{dur // 60} min {dur % 60:02d} s"), ("k.cost", e(cost))])
     colors = {"critique": "var(--crit)", "elevee": "var(--high)", "moyenne": "var(--med)", "faible": "var(--low)"}
-    total = max(1, len(findings))
-    dist = "".join(f'<i style="width:{100 * n / total:.1f}%;background:{colors[s]}"></i>' for s, n in sev_count.items() if n)
+    dist = "".join(f'<i style="flex:{n} 1 0;background:{colors[s]}"></i>' for s, n in sev_count.items() if n)
     legend = "".join(f'<span><i style="background:{colors[s]}"></i>{e(t("sev." + s))}{colon()}{n}</span>' for s, n in sev_count.items())
+
+    def chain_row(i, x):
+        c, f, ch = x["control"], x.get("finding"), x.get("change") or {}
+        sb, sa = x.get("status_before"), x.get("status_after")
+        steps = [(sb or "wait", t("chain.test"), t("st." + sb) if sb else "…")]
+        if not f:
+            steps.append(("skip", t("chain.change"), t("chain.none")))
+        elif ch.get("type") == "manual":
+            steps.append(("plan", t("chain.change"), t("fs.action_plan")))
+        elif ch.get("approved_by"):
+            steps.append(("done", t("chain.change"), t("chain.approved").format(who=ch["approved_by"])))
+        elif ch:
+            steps.append(("review", t("chain.change"), t("fs.pending")))
+        else:
+            steps.append(("skip", t("chain.change"), t("chain.nochange")))
+        steps.append((sa, t("chain.retest"), t("st." + sa)) if sa else ("skip", t("chain.retest"), t("chain.notrun")))
+        ev = x.get("evidence_after") or x.get("evidence_before")
+        steps.append(("sealed", t("chain.seal"), ev["sha256"][:10] + "…") if ev else ("skip", t("chain.seal"), "…"))
+        lis = "".join(f'<li class="{e(cls)}" style="--s:{k}"><i></i><b>{e(lab)}</b><small>{e(txt)}</small></li>'
+                      for k, (cls, lab, txt) in enumerate(steps))
+        return (f'<div class="ch-row" style="--i:{i}"><div class="ch-id"><span class="ref">{e(c["rule"])}</span>'
+                f'<span class="ch-t">{e(c["title"])}</span></div><ol class="ch-steps">{lis}</ol></div>')
+
+    by_finding = sorted(entries, key=lambda x: (x.get("finding") is None, (x.get("finding") or {}).get("id", ""), x["control"]["id"]))
+    chain = (f'<h3>{e(t("chain.title"))}</h3><p class="small">{e(t("chain.sub"))}</p><div class="chain">'
+             + "".join(chain_row(i, x) for i, x in enumerate(by_finding)) + "</div>") if entries else ""
     msgs = key_messages(state.get("lang", "fr"), len(entries), len(findings), sev_count, len(closed),
                         len(still_open), len(review)) if entries and not running else []
     inj = f'<div class="alert">⚠ {e(t("msg.injection"))}</div>' if state.get("injection_detected") else ""
-    s1 = (f'<section id="s1"><h2>{e(t("s1"))}</h2><div class="ops">{ops}</div><div class="kpis">{kpis}</div>'
+    s1 = (f'<section id="s1"><h2>{e(t("s1"))}</h2><div class="verdict{"" if with_after else " one"}">{ops}</div>'
+          f'<div class="kpis">{kpis}</div><p class="facts">{facts}</p>'
           + (f'<div class="dist">{dist}</div><div class="legend">{legend}</div>' if findings else "")
           + inj + (f'<h3>{e(t("msg.title"))}</h3><ul class="msgs">' + "".join(f"<li>{e(x)}</li>" for x in msgs) + "</ul>" if msgs else "")
-          + "</section>")
+          + chain + "</section>")
 
     # ---- 2. périmètre et méthode
     cat = state.get("catalogue", {})
@@ -390,12 +506,12 @@ def write(state: dict, out: Path):
     refresh = '<meta http-equiv="refresh" content="3">' if running else ""
     page = f"""<!doctype html><html lang="{e(state.get('lang', 'fr'))}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{refresh}
-<title>{e(t("report"))} {e(m["id"])}</title><style>{CSS}</style></head><body><div class="doc">
+<title>{e(t("report"))} {e(m["id"])}</title><style>{theme.font_face()}{theme.TOKENS}{CSS}</style></head><body class="{"running" if running else "final"}"><div class="doc">
 <div class="band"><span><b>{e(t("classification"))}{colon().rstrip()}</b> {e(m["classification"])}</span><span>{live}{e(m["id"])} · Attest</span></div>
 <div class="cover"><p class="eyebrow">{e(t("report"))} · {e(m["id"])}</p><h1>{e(m["title"])}</h1>
 <p class="sys">{e(m["entity"])} · {e(m["system"])}</p>
-<div class="meta"><span>{e(t("m.auditor"))}{colon()}<b>{e(m["lead_auditor"])}</b></span><span>{e(t("m.owner"))}{colon()}<b>{e(m["owner"])}</b></span>
-<span>{e(t("m.date"))}{colon()}<b>{e(state["started"])}</b></span><span>Run{colon()}<b>{e(state["run_id"])}</b></span></div></div>
+<div class="meta"><span>{e(t("m.auditor"))}<b>{e(m["lead_auditor"])}</b></span><span>{e(t("m.owner"))}<b>{e(m["owner"])}</b></span>
+<span>{e(t("m.date"))}<b>{e(state["started"])}</b></span><span>Run<b>{e(state["run_id"])}</b></span></div></div>
 {s1}{s2}{s3}{s4}{annexes}
 <footer><span>{e(m["classification"])}</span><span>Attest · {e(state["backend"])} · {e(state["models"]["reason"])} + {e(state["models"]["segmentation"])}</span></footer>
 </div></body></html>"""

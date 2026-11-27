@@ -12,6 +12,12 @@ that a human owner approves, **re-tests** after the fix, and issues an audit rep
 
 ![Executive summary of an Attest report](docs/img/report-summary.png)
 
+The report opens on what matters to a CISO: the opinion **before and after remediation**, one pip per control,
+then the **chain of proof** — one line per control, from the read-only test to the human-approved change, the
+re-test and the sealed evidence.
+
+![Chain of proof: test, approved change, re-test, seal](docs/img/chain.png)
+
 ## Attest Studio: pick an article, pick a target, approve, audit
 
 `python -m attest.studio` opens a local web app:
