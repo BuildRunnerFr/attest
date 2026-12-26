@@ -1,6 +1,6 @@
 """Attest Studio — interface web locale.
 
-1. on choisit des textes (bibliothèque d'extraits réglementaires vérifiés, politiques internes, ou son propre texte) ;
+1. on choisit des textes (bibliothèque d'extraits réglementaires, politiques internes, ou son propre texte) ;
 2. on choisit la cible (console IAM, dépôt de code) ;
 3. Muse Spark propose un programme de travail ANCRÉ (citations vérifiées, origine des seuils, testabilité) ;
 4. un auditeur le valide, contrôle par contrôle ;
@@ -35,7 +35,7 @@ S = {
         "tagline": "Audit de conformité DORA, ancré dans le texte", "title": "Nouvel audit",
         "intro": "Choisissez le référentiel et la cible. Muse Spark propose un programme de travail ancré dans le texte ; "
                  "vous le validez avant tout test.",
-        "step1": "Référentiel", "step1_hint": "Extraits officiels vérifiés (texte anglais) et politiques internes fictives. "
+        "step1": "Référentiel", "step1_hint": "Extraits du texte officiel anglais et politiques internes fictives. "
         "Sans politique interne, les seuils sont des propositions à valider.",
         "regulation": "Règlement", "policy": "Politique interne", "own": "Ou votre propre texte (collé ou fichier .md, .txt, .pdf)",
         "paste": "Collez ici un article ou une politique…", "step2": "Cible", "step3": "Interprétation",
@@ -60,7 +60,7 @@ S = {
         "tagline": "DORA compliance audits, grounded in the text", "title": "New audit",
         "intro": "Pick the framework and the target. Muse Spark drafts a work programme grounded in the text; "
                  "you approve it before anything is tested.",
-        "step1": "Framework", "step1_hint": "Verified official excerpts and fictitious internal policies. Without an "
+        "step1": "Framework", "step1_hint": "Excerpts of the official text and fictitious internal policies. Without an "
         "internal policy, thresholds are proposals to approve.",
         "regulation": "Regulation", "policy": "Internal policy", "own": "Or your own text (pasted, or a .md, .txt, .pdf file)",
         "paste": "Paste an article or a policy here…", "step2": "Target", "step3": "Interpretation",

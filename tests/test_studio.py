@@ -93,7 +93,7 @@ def test_studio_refuses_self_approval(lab, tmp_path, monkeypatch):
 
 def test_regulation_clauses_covered_by_policy_controls():
     r = interpret.interpret(_texts("rts-16-developpement", "politique-pds-2-developpement"), "repo:paiement-api")
-    cov = {x["quote"][:40]: x["covered_by"] for x in r["requirements"] if x["covered_by"]}
+    cov = {x["quote"]: x["covered_by"] for x in r["requirements"] if x["covered_by"]}
     assert r["counts"]["covered"] == 3 and ["PDS-2.4"] in cov.values()
     assert all(x["covered_by"] == [] for x in r["requirements"] if x["controls"])      # pas de doublon
 

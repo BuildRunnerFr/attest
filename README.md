@@ -39,7 +39,7 @@ with human approval for every change.
 
 `python -m attest.studio` opens a local web app:
 
-1. **Framework**: tick verified excerpts of DORA (art. 9(3), 9(4)) and of the technical standard RTS 2024/1774
+1. **Framework**: tick excerpts of DORA (art. 9(3), 9(4)) and of the technical standard RTS 2024/1774
    (art. 6–7 cryptography, 12 logging, 16 development, 21 access control), add an internal policy, or upload your own
    text (.md, .txt, .pdf).
 2. **Target**: the IAM admin console, or a **code repository** (a fictitious SEPA payment microservice with 7 planted
@@ -184,7 +184,7 @@ lab/             the audited systems behind one read-only gateway: fictitious IA
                  accounts), fictitious code repository (lab/repos), HR register and entitlements (access lifecycle),
                  and the evaluation scenarios
 connectors/      real systems: read-only audit gateway for Keycloak, test realms and their ground truth
-exigences/       the framework: verified excerpts of DORA and RTS 2024/1774 (library/) and fictitious internal policies
+exigences/       the framework: excerpts of DORA and RTS 2024/1774 (library/) and fictitious internal policies
 mission/         engagement letter (scope, owner, auditor, classification, remediation deadlines)
 controls/        work programmes drafted by AI, kept for auditor review
 library/         test scripts kept for review and replay (continuous control monitoring)
@@ -199,7 +199,10 @@ tests/           unit and end-to-end tests (mock mode, also run in CI)
 - Apart from Keycloak (a real product, on test realms), the audited systems are demos behind a read-only gateway.
   Other connectors (Entra ID, Okta, CyberArk, cloud IAM, GitHub/GitLab) are the next step; adding a target means
   describing its read-only interface in `attest/targets.py`, as `connectors/keycloak` does.
-- Regulation excerpts are quoted from the official English text; check EUR-Lex before external use.
+- Regulation excerpts in `exigences/library/` are quoted from the official English text (compared on 26 December 2026),
+  with cuts inside a sentence marked […]. The frameworks behind the published runs (`exigences/*.md`) keep the wording
+  used in those runs, where a few cuts are not marked. Article 21 of RTS 2024/1774 has no numbered paragraphs: "21(1)"
+  in our references means its first paragraph, points (a) to (g). Check EUR-Lex before external use.
 
 ## Disclosure
 
