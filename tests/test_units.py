@@ -147,8 +147,11 @@ def test_budget_cap_stops_paid_calls(monkeypatch):
     monkeypatch.setattr(llm, "TOTAL", total)
     total.add("muse-spark-1.3", "plan", inp=400_000)              # 0,50 $ au prix publié
     llm.check_budget()                                            # sous le plafond : l'appel part
-    total.add("sam-3.1", "segment", images=30)                    # prix non publié : 30 × 0,02 $ comptés
-    assert llm.spent_usd() == pytest.approx(1.10)
+    total.add("sam-3.1", "segment", images=40)                    # 0,10 $ au prix publié (2,50 $ les 1 000 images)
+    assert llm.spent_usd() == pytest.approx(0.60)
+    llm.check_budget()                                            # toujours sous le plafond
+    total.add("modele-image-sans-prix", "segment", images=30)     # prix inconnu : 30 × 0,02 $ comptés
+    assert llm.spent_usd() == pytest.approx(1.20)
     with pytest.raises(llm.BudgetExceeded):
         llm.check_budget()
 

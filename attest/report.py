@@ -511,6 +511,9 @@ def to_pdf(html_path: Path, pdf_path: Path, label: str = ""):
         page = b.new_page()
         page.goto(html_path.resolve().as_uri())
         page.emulate_media(media="print")
+        # dans un PDF transmis, un lien vers un fichier du dossier d'audit ne mène nulle part : on ne garde que l'image
+        page.eval_on_selector_all("a[href]:not([href^='#'])",
+                                  "els => els.filter(a => a.protocol === 'file:').forEach(a => a.removeAttribute('href'))")
         page.pdf(path=str(pdf_path), format="A4", print_background=True,
                  margin={"top": "14mm", "bottom": "16mm", "left": "12mm", "right": "12mm"},
                  display_header_footer=True, header_template="<span></span>",

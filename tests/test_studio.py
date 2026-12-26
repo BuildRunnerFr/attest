@@ -1,6 +1,8 @@
 """Interprétation ancrée et Attest Studio (mode mock) : du texte choisi au rapport d'audit."""
 import time
 
+import pytest
+
 from attest import config, interpret
 
 LIB = config.ROOT / "exigences" / "library"
@@ -93,7 +95,7 @@ def test_studio_refuses_self_approval(lab, tmp_path, monkeypatch):
 
 def test_regulation_clauses_covered_by_policy_controls():
     r = interpret.interpret(_texts("rts-16-developpement", "politique-pds-2-developpement"), "repo:paiement-api")
-    cov = {x["quote"][:40]: x["covered_by"] for x in r["requirements"] if x["covered_by"]}
+    cov = {x["quote"]: x["covered_by"] for x in r["requirements"] if x["covered_by"]}
     assert r["counts"]["covered"] == 3 and ["PDS-2.4"] in cov.values()
     assert all(x["covered_by"] == [] for x in r["requirements"] if x["controls"])      # pas de doublon
 
@@ -182,3 +184,23 @@ def test_studio_sans_operateur_n_est_pas_une_relecture(lab, tmp_path, monkeypatc
     cat = json.loads((tmp_path / "studio" / sid / "catalogue.json").read_text())
     assert cat["reviewed"] is False and cat["reviewer"] is None
     studio.JOBS.clear()
+
+
+@pytest.mark.parametrize("path", ["/interpret", "/run/inconnu"])
+def test_studio_refuses_forms_from_another_site(path):
+    """Une page web ouverte dans le même navigateur ne doit pas pouvoir lancer un appel payant."""
+    from attest import studio
+    c, form = studio.app.test_client(), {"target": "inconnue"}         # requête acceptée : 400 ou 404, sans rien lancer
+    for origin in ("https://example.com", "http://localhost:5050", "null"):
+        assert c.post(path, data=form, headers={"Origin": origin}).status_code == 403
+    for host in ("127.0.0.1:8000", "localhost:8000"):
+        r = c.post(path, data=form, headers={"Host": host, "Origin": f"http://{host}"})
+        assert r.status_code in (400, 404)
+    assert c.post(path, data=form).status_code in (400, 404)           # sans navigateur (ops/studio_flow.py)
+
+
+def test_studio_answers_only_to_a_local_name():
+    from attest import studio
+    c = studio.app.test_client()
+    assert c.get("/status/x", headers={"Host": "example.com:8000"}).status_code == 403
+    assert c.get("/status/x", headers={"Host": "127.0.0.1:8000"}).status_code == 200

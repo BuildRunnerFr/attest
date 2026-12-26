@@ -3,8 +3,8 @@
   python ops/budget.py <ledger.jsonl> <plafond_usd>
 
 Affiche la dépense cumulée des exécutions sur les modèles Meta (estimation prudente : prix publiés,
-plus une majoration pour SAM dont le prix n'est pas publié). Dans GitHub Actions, écrit aussi
-spent=…, remaining=… et ok=true|false dans $GITHUB_OUTPUT.
+plus une majoration pour les images sans prix connu ; SAM 3.1 était compté ainsi en novembre 2026).
+Dans GitHub Actions, écrit aussi spent=…, remaining=… et ok=true|false dans $GITHUB_OUTPUT.
 """
 import json
 import os

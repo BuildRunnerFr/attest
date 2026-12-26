@@ -33,7 +33,7 @@ python -m attest bench --target keycloak         # the 3 realms against the grou
 
 Results with Muse Spark 1.3 + SAM 3.1 on a real Keycloak (GitHub-hosted runner):
 
-| Run | Checks correct | Missed | False findings | Inconclusive | Offending accounts named | Cost |
+| Run | Checks correct | Missed | False findings | Inconclusive | Account-level findings named | Cost |
 |---|---|---|---|---|---|---|
 | `20261111-121909-keycloak-bench-meta` (first ever) | 19 / 21 | 0 | 1 | 1 | — | $0.72 |
 | `20261112-130651-keycloak-bench-meta` | **21 / 21** | 0 | 0 | 0 | 270 / 270, precision 100 % | $0.66 |
@@ -65,7 +65,7 @@ joining at least two sources at a reference date:
 | PSI-5.3 | an enabled personal account with no login for more than 90 days (dormant) |
 | PSI-5.4 | one account holding both sides of a sensitive pair, e.g. payment entry + payment validation (segregation of duties) |
 | PSI-5.5 | rights of the previous department still held more than 30 days after a transfer (mover) |
-| PSI-5.6 | a privileged entitlement not reviewed for more than 365 days |
+| PSI-5.6 | a privileged entitlement not reviewed for more than 365 days (see [limits](#honest-limits)) |
 
 Three synthetic scenarios (430, 380 and 250 employees, generated from fixed seeds). Each planted case has a
 near-miss twin that must be judged compliant: contract ending today, 90 and 365 days exactly, transfer 30 days ago,
@@ -78,7 +78,7 @@ python -m attest run mission/lifecycle.toml
 python -m attest bench --target iam-lifecycle
 ```
 
-| Run | Checks correct | Missed | False findings | Inconclusive | Offending accounts named | Cost |
+| Run | Checks correct | Missed | False findings | Inconclusive | Account-level findings named | Cost |
 |---|---|---|---|---|---|---|
 | `20261111-123208-lifecycle-bench-meta` (first ever) | 14 / 18 | 0 | 1 | 3 | 17 / 17, precision 81 % | $0.99 |
 | `20261112-125816-lifecycle-bench-meta` | **17 / 18** | 0 | 0 | 1 | 17 / 17, precision 100 % | $0.77 |
@@ -107,5 +107,7 @@ name exactly the expected accounts in the three scenarios.
   flows are out of scope, and "MFA" means "an OTP credential is configured", as the API exposes it.
 - The lifecycle data is clean by design (ISO dates, one identifier per person). Real HR extracts are messier:
   duplicated identities, name changes, several source systems.
+- PSI-5.6 is a known gap of this fictitious policy: it allows 365 days, while RTS 2024/1774 art. 21, point (e)(iv), asks
+  for at least every 6 months on systems supporting critical or important functions, as this one is declared to be.
 - None of these targets is remediated by Attest: disabling a leaver's account or removing a right is the owner's
   decision, so findings become an action plan.

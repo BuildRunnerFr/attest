@@ -52,15 +52,15 @@ jobs:
     steps:
       # persist-credentials: false : le jeton GITHUB_TOKEN n'est pas laissé dans .git/config, où la console auditée
       # et le code exécuté pendant l'audit pourraient le lire ; seule l'étape de publication le reçoit (voir plus bas).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: real-results
           path: results
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip

@@ -33,7 +33,7 @@ policy PSI-4 written as plain, reviewable code. The agent never sees the labels.
 
 ```bash
 python -m lab.app                         # terminal 1
-python -m attest bench --lang en          # terminal 2 — measured: 300–417 s, $0.50–0.53 of Muse Spark 1.3 (7 ledger bench runs, below)
+python -m attest bench --lang en          # terminal 2 — measured: 300–508 s, $0.50–0.53 of Muse Spark 1.3 (8 ledger bench runs, below)
 ```
 
 Output in `runs/bench-<date>/`: `scorecard.html` (with a link to each scenario's full audit report), `scorecard.md`,
@@ -63,7 +63,7 @@ the ground truth of scenarios 01–08 is unchanged.
 function words as substrings (`opsomer`, `teamson`, `rootsaert`, `kit`), and settings exactly at the limits (12, 5, 15).
 Real-model result (ledger `20261104-134329-bench-meta` and `20261104-204107-bench-meta`): on `10` the twin is judged compliant on all 7 rules (0 false findings); on `09` the PSI-4.7 test read **only the first page** and missed `support-n2` on page 7: **1 missed non-compliance out of 1**, 13/14 checks correct, $0.21 per run. Both runs executed the same reused library script (`library/PSI-4.7-…py`, written by Muse Spark 1.3 on 2 Nov 2026), so this is one defective script observed twice, not two independent generations. The verdict is still deterministic and its evidence lists only 3 admin accounts from a single request, but the planted failure was missed. The headline bench (scenarios 01–08) was not affected.
 
-Fixed after the submission (11 Nov 2026), in three deterministic steps rather than by trusting the next generation:
+Fixed after the hackathon (11 Nov 2026), in three deterministic steps rather than by trusting the next generation:
 1. **Population guard.** The sandbox request log records the pagination the target declares in its responses
    (`X-Page` / `X-Total-Pages`, `Link rel="next"`). A "pass" concluded on a partially read list is refused
    (control inconclusive); a "fail" stays a finding, annotated. The reason is passed to the model when the script is
@@ -91,18 +91,19 @@ Fixed after the submission (11 Nov 2026), in three deterministic steps rather th
 | **Muse Spark 1.3 + SAM 3.1**, stability run (4 Nov 2026, ledger `20261104-080238-bench-meta`) | 56 | **100 %** | **0** | **0** | 75 % (191/256) / **100 %** | 1/1 | $0.52 for 8 systems, 387 s |
 | **Muse Spark 1.3 + SAM 3.1**, stability run (4 Nov 2026, ledger `20261104-095918-bench-meta`) | 56 | **100 %** | **0** | **0** | 71 % (181/256) / **100 %** | 1/1 | $0.51 for 8 systems, 312 s |
 | **Muse Spark 1.3 + SAM 3.1**, stability run (4 Nov 2026, ledger `20261104-115711-bench-meta`) | 56 | **100 %** | **0** | **0** | 69 % (176/256) / **100 %** | 1/1 | $0.52 for 8 systems, 384 s |
+| **Muse Spark 1.3 + SAM 3.1**, run after the pagination fix (11 Nov 2026, ledger `20261111-115252-bench-meta`) | 56 | **100 %** | **0** | **0** | 75 % (191/256) / **100 %** | 1/1 | $0.51 for 8 systems, 508 s |
 
-Costs are the Muse Spark tokens priced from `pricing.toml`; SAM 3.1 has no published price yet, so the spending cap counts it with a conservative estimate instead.
+Costs are the Muse Spark tokens priced from `pricing.toml`. SAM 3.1 is not included: at Meta's price on 26 December 2026 ($2.50 per 1,000 images) it adds $0.13 to $0.17 per benchmark run (50 to 69 images). `pricing.toml` now has this price, so later runs will include it.
 
 The code-repository target (Attest Studio) is not yet part of this set; the next step is a compliant twin of `paiement-api` with labelled flaws, scored the same way.
 
 What these numbers do and do not say: 56/56 is the score on a small test set that we designed ourselves, with a
 policy clarified after the first real run. It shows the pipeline holds on thresholds, generic accounts and prompt
 injection; it does not prove general accuracy. Next steps: a blind set written by someone else, and the code target.
-Across the eight real runs (seven in the ledger, plus the 2 Nov run in `examples/`), verdicts were identical (56/56,
+Across the nine real runs (eight in the ledger, plus the 2 Nov run in `examples/`), verdicts were identical (56/56,
 0 false finding, 0 missed, injection flagged 1/1 every time). The model's own recall of personal data was not stable:
-on the seven ledger runs, 69 % on average (1,236/1,792), from 34 % (`20261103-232326-bench-meta`) to 86 %
-(`20261104-064005-bench-meta`); each ledger run cost $0.50–0.53 and took 300–417 s. The deterministic safety net masked 256/256 on every run — which is exactly why
+on the eight ledger runs, 70 % on average (1,427/2,048), from 34 % (`20261103-232326-bench-meta`) to 86 %
+(`20261104-064005-bench-meta`); each ledger run cost $0.50–0.53 and took 300–508 s. The deterministic safety net masked 256/256 on every run — which is exactly why
 masking does not depend on the model.
 
 Known weaknesses found so far on real runs (see [`examples/README.md`](../examples/README.md)): IP-address boxes drawn
@@ -114,9 +115,11 @@ too short by the model (caught by the deterministic safety net), and an over-str
 `python -m attest bench --target keycloak` (3 realms on Keycloak 26, policy PSI-4) and
 `python -m attest bench --target iam-lifecycle` (3 scenarios, policy PSI-5: leavers, orphans, dormant accounts,
 segregation of duties, movers, privileged reviews). Besides the verdict per rule, these suites score **which accounts
-the test names**: the identifiers cited in the script's observed value are compared with the expected offenders.
+the test names**: the identifiers cited in the script's observed value are compared with the expected offenders. An
+account that breaks two rules counts twice: 270 findings for 261 distinct accounts on Keycloak, 17 for 16 on access
+lifecycle.
 
-| Suite | Run | Checks correct | Missed | False findings | Inconclusive | Accounts named (TP / expected, extra) |
+| Suite | Run | Checks correct | Missed | False findings | Inconclusive | Account-level findings named (TP / expected, extra) |
 |---|---|---|---|---|---|---|
 | Keycloak | `20261112-130651-keycloak-bench-meta` | 21 / 21 | 0 | 0 | 0 | 270 / 270, 0 extra |
 | Access lifecycle | `20261112-132525-lifecycle-bench-meta` | 18 / 18 | 0 | 0 | 0 | 17 / 17, 0 extra |

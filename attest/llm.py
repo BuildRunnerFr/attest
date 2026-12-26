@@ -78,11 +78,11 @@ class BudgetExceeded(RuntimeError):
     """Plafond ATTEST_BUDGET_USD atteint : aucun nouvel appel payant n'est envoyé."""
 
 
-SAM_BUDGET_PER_IMAGE = float(os.getenv("ATTEST_SAM_BUDGET_PER_IMAGE", "0.02"))   # prix SAM non publié : prudence
+SAM_BUDGET_PER_IMAGE = float(os.getenv("ATTEST_SAM_BUDGET_PER_IMAGE", "0.02"))   # image sans prix connu : prudence
 
 
 def spent_usd() -> float:
-    """Dépense du processus, prudente : prix connus + estimation majorée pour les images au prix non publié."""
+    """Dépense du processus, prudente : prix connus + estimation majorée pour les images sans prix connu."""
     c = TOTAL.cost()
     return c["total_usd"] + sum(r["images"] * SAM_BUDGET_PER_IMAGE for r in c["rows"]
                                 if r["cost_usd"] is None and not r["model"].endswith("(mock)"))

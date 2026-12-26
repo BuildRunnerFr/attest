@@ -11,8 +11,16 @@ vers son rapport complet.
 - Coût : 0,65 $ pour les 8 systèmes ; 240 s.
 
 > **Erratum (4 Nov 2026).** These sealed reports predate commit 00725c4 and cite "RTS 21(3)", which does not exist in
-> the verified library: read **RTS 2024/1774 art. 21(1)(e)(ii)**. The files are left unchanged so that `attest verify`
-> still passes on them; later benchmark runs (ledger `20261104-020142-bench-meta`) use the corrected reference.
+> the library: read **RTS 2024/1774 art. 21(1)(e)(ii)**. The reports keep the wording they were issued with; later
+> benchmark runs (ledger `20261104-020142-bench-meta`) use the corrected reference.
+>
+> **Erratum (26 Dec 2026).** The 8 `report.pdf` files were modified after they were issued: the links on their evidence
+> images, which cannot work in a PDF read on its own, were removed. Text, images and layout are unchanged. The SHA-256
+> of each PDF therefore changed and was updated in its `manifest.json`, so that `attest verify` passes. No other file
+> was touched: the last event of each `trail.jsonl` still holds the hash of the PDF as first issued.
+>
+> The cost printed in each report is cumulative over the benchmark: from $0.191 in the first report to $0.649 in the
+> last. The cost of each system is in the [scorecard](evaluation-en/scorecard.md).
 
 Relecture du programme de travail et des scripts écrits pendant cette évaluation (`controls/AUD-2026-IAM-01.en.json`,
 `library/PSI-4.*`) :
