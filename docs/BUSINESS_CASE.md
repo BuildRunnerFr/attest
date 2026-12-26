@@ -1,6 +1,6 @@
 # Business case — feasibility, cost, deployment
 
-Written from the point of view of a CISO office / head of cyber strategy at a large EU bank.
+Intended readers: the CISO office and the second line of defence of an EU bank.
 Figures marked **(assumption)** are illustrative and must be replaced with internal data.
 
 ## 1. Problem and users

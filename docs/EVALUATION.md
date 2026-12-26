@@ -63,7 +63,7 @@ the ground truth of scenarios 01–08 is unchanged.
 function words as substrings (`opsomer`, `teamson`, `rootsaert`, `kit`), and settings exactly at the limits (12, 5, 15).
 Real-model result (ledger `20261104-134329-bench-meta` and `20261104-204107-bench-meta`): on `10` the twin is judged compliant on all 7 rules (0 false findings); on `09` the PSI-4.7 test read **only the first page** and missed `support-n2` on page 7: **1 missed non-compliance out of 1**, 13/14 checks correct, $0.21 per run. Both runs executed the same reused library script (`library/PSI-4.7-…py`, written by Muse Spark 1.3 on 2 Nov 2026), so this is one defective script observed twice, not two independent generations. The verdict is still deterministic and its evidence lists only 3 admin accounts from a single request, but the planted failure was missed. The headline bench (scenarios 01–08) was not affected.
 
-Fixed after the submission (11 Nov 2026), in three deterministic steps rather than by trusting the next generation:
+Fixed after the hackathon (11 Nov 2026), in three deterministic steps rather than by trusting the next generation:
 1. **Population guard.** The sandbox request log records the pagination the target declares in its responses
    (`X-Page` / `X-Total-Pages`, `Link rel="next"`). A "pass" concluded on a partially read list is refused
    (control inconclusive); a "fail" stays a finding, annotated. The reason is passed to the model when the script is

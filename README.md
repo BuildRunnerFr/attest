@@ -190,6 +190,9 @@ controls/        work programmes drafted by AI, kept for auditor review
 library/         test scripts kept for review and replay (continuous control monitoring)
 docs/            architecture and threat model, business case, demo script
 tests/           unit and end-to-end tests (mock mode, also run in CI)
+examples/        sealed reports of the first benchmark run with the real models
+ops/             scripts behind the real runs: spending cap, publishing, Keycloak start-up
+scripts/         one-command start
 ```
 
 ## Limitations
@@ -206,5 +209,6 @@ tests/           unit and end-to-end tests (mock mode, also run in CI)
 
 ## Disclosure
 
-Built during the hackathon with an AI coding assistant (Claude). Domain framing, review and testing by the author.
-All data, people and the bank are fictitious.
+Started during the hackathon (2–4 November 2026) and extended on 11–12 November 2026 (pagination guard, Keycloak, access
+lifecycle), with an AI coding assistant (Claude). Domain framing, review and testing by the author.
+All data, people and banks are fictitious.
