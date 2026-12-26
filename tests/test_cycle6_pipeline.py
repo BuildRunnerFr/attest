@@ -81,3 +81,19 @@ def test_pdf_footer_carries_classification(tmp_path):
         pytest.skip(f"Chromium indisponible : {ex}")
     text = PdfReader(str(out)).pages[0].extract_text()
     assert "Distribution: TLP" in text and "STRICT · Attest" in text  # pypdf rend « : » et « + » en glyphes privés
+
+
+def test_pdf_has_no_local_file_link(tmp_path):
+    """Le PDF ne garde aucun lien vers un fichier du dossier d'audit ; les autres liens restent."""
+    from attest import report
+    src = tmp_path / "r.html"
+    src.write_text('<html><body><a href="evidence/C1_before.png">preuve</a> <a href="https://example.com/doc">doc</a>'
+                   '</body></html>', encoding="utf-8")
+    out = tmp_path / "r.pdf"
+    try:
+        report.to_pdf(src, out)
+    except Exception as ex:  # Chromium absent : rien à vérifier ici
+        pytest.skip(f"Chromium indisponible : {ex}")
+    pdf = out.read_bytes()
+    assert b"https://example.com/doc" in pdf                       # les autres liens restent
+    assert b"file://" not in pdf and str(tmp_path).encode() not in pdf
