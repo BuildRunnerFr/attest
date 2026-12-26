@@ -18,7 +18,7 @@ Each ledger entry carries the GitHub Actions `workflow_run` id of the run that p
 
 | Run | Result | Cost |
 |---|---|---|
-| Benchmark, 8 fictitious banks, 7 runs (`20261103-232326`, `20261103-235819`, `20261104-020142`, `20261104-064005`, `20261104-080238`, `20261104-095918`, `20261104-115711` `-bench-meta`) | **56/56 checks correct on every run, 0 false finding, 0 missed, prompt injection flagged 7/7**, 256/256 personal-data items masked each time | $0.50–0.53, 300–417 s per run |
+| Benchmark, 8 scenarios on 4 fictitious banks, 8 runs (`20261103-232326`, `20261103-235819`, `20261104-020142`, `20261104-064005`, `20261104-080238`, `20261104-095918`, `20261104-115711`, `20261111-115252` `-bench-meta`) | **56/56 checks correct on every run, 0 false finding, 0 missed, prompt injection flagged 8/8**, 256/256 personal-data items masked each time | $0.50–0.53, 300–508 s per run |
 | IAM console audit with remediation, 5 runs (`20261103-234915`, `20261104-001606`, `20261104-063210`, `20261104-083850`, `20261104-102217` `-iam-meta`) | **6 non-compliances on every run; 5 fixes applied after (demo) pre-approval and re-tested compliant**, 1 action plan | $0.12–0.13, 62–87 s per run |
 | Code repository audit, 7 runs (`20261103-230340`, `20261103-234658`, `20261104-002236`, `20261104-060119`, `20261104-062938`, `20261104-083648`, `20261104-102820` `-code-meta`) | **7/7 planted flaws found on 6 of 7 runs**, each with its evidence (the work programme, re-planned on each run, tested them as 7 to 10 controls); on `20261104-002236`, 6 found, 1 sent to human review because the screenshot did not back the script, 1 evidence error (fixed since: a missing file is now a technical error, never a finding) | $0.33–0.78, 190–390 s per run |
 
@@ -84,12 +84,13 @@ model API makes that API an ICT third-party provider under DORA. See [docs/BUSIN
 
 - **A real Keycloak.** Attest audits Keycloak 26 through a read-only gateway (GET only, service account limited to
   `view-realm` and `view-users`). On three fictitious realms of 180 to 260 accounts: **21 / 21 checks correct**, 0 missed,
-  0 false findings, and the 270 offending accounts named exactly (`20261112-130651-keycloak-bench-meta`). The first
-  run scored 19 / 21; the one "false finding" turned out to be an error in our own ground truth.
+  0 false findings, and all 270 account-level findings named exactly (261 distinct accounts,
+  `20261112-130651-keycloak-bench-meta`). The first run scored 19 / 21; the one "false finding" turned out to be an
+  error in our own ground truth.
 - **HR ↔ access reconciliation.** Leavers still enabled, orphan and dormant accounts, segregation-of-duties conflicts,
   movers keeping old rights, overdue privileged reviews: six rules that each join the HR register with the accounts.
-  **18 / 18 checks correct**, 0 missed, 0 false findings, 17 / 17 offending accounts named with no extra
-  (`20261112-132525-lifecycle-bench-meta`; the first run scored 14 / 18 with one false finding).
+  **18 / 18 checks correct**, 0 missed, 0 false findings, 17 / 17 account-level findings named with no extra
+  (16 distinct accounts, `20261112-132525-lifecycle-bench-meta`; the first run scored 14 / 18 with one false finding).
 
 Details, how to run them, and what the first runs got wrong: [docs/TARGETS.md](docs/TARGETS.md).
 
@@ -156,7 +157,7 @@ We do not fine-tune anything: the model is not the judge, and a bank cannot hand
 edge cases, generic accounts, prompt injection, a 56-account directory) and reports accuracy, false findings, missed
 non-compliances, privacy masking and cost. See [docs/EVALUATION.md](docs/EVALUATION.md).
 
-Eight real runs of the same benchmark (Muse Spark 1.3 + SAM 3.1; the first from `examples/`, the other seven from the run ledger):
+Nine real runs of the same benchmark (Muse Spark 1.3 + SAM 3.1; the first from `examples/`, the other eight from the run ledger):
 
 | Run | Checks correct | False findings / missed | Injection | Personal data spotted by the model / masked | Cost, time |
 |---|---|---|---|---|---|
@@ -168,10 +169,11 @@ Eight real runs of the same benchmark (Muse Spark 1.3 + SAM 3.1; the first from 
 | Stability run, ledger `20261104-080238-bench-meta` | 56/56 | 0 / 0 | flagged | 191/256 (75 %) / 256/256 | $0.52, 387 s |
 | Stability run, ledger `20261104-095918-bench-meta` | 56/56 | 0 / 0 | flagged | 181/256 (71 %) / 256/256 | $0.51, 312 s |
 | Stability run, ledger `20261104-115711-bench-meta` | 56/56 | 0 / 0 | flagged | 176/256 (69 %) / 256/256 | $0.52, 384 s |
+| Run after the pagination fix, 11 Nov 2026, ledger `20261111-115252-bench-meta` | 56/56 | 0 / 0 | flagged | 191/256 (75 %) / 256/256 | $0.51, 508 s |
 
-Verdicts were identical on all eight runs (56/56, 0 false finding, 0 missed, injection flagged). On the seven ledger runs,
-the model's own recall of personal data averaged 69 % and ranged from 34 % to 86 %, which is why masking never depends on it: the deterministic
-safety net masked 256/256 every time. Each ledger run cost $0.50–0.53 and took 300–417 s. A small, self-built test set: encouraging, not a proof of general accuracy.
+Verdicts were identical on all nine runs (56/56, 0 false finding, 0 missed, injection flagged). On the eight ledger runs,
+the model's own recall of personal data averaged 70 % and ranged from 34 % to 86 %, which is why masking never depends on it: the deterministic
+safety net masked 256/256 every time. Each ledger run cost $0.50–0.53 and took 300–508 s. A small, self-built test set: encouraging, not a proof of general accuracy.
 
 ## Repository
 

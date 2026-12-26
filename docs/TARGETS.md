@@ -33,7 +33,7 @@ python -m attest bench --target keycloak         # the 3 realms against the grou
 
 Results with Muse Spark 1.3 + SAM 3.1 on a real Keycloak (GitHub-hosted runner):
 
-| Run | Checks correct | Missed | False findings | Inconclusive | Offending accounts named | Cost |
+| Run | Checks correct | Missed | False findings | Inconclusive | Account-level findings named | Cost |
 |---|---|---|---|---|---|---|
 | `20261111-121909-keycloak-bench-meta` (first ever) | 19 / 21 | 0 | 1 | 1 | — | $0.72 |
 | `20261112-130651-keycloak-bench-meta` | **21 / 21** | 0 | 0 | 0 | 270 / 270, precision 100 % | $0.66 |
@@ -78,7 +78,7 @@ python -m attest run mission/lifecycle.toml
 python -m attest bench --target iam-lifecycle
 ```
 
-| Run | Checks correct | Missed | False findings | Inconclusive | Offending accounts named | Cost |
+| Run | Checks correct | Missed | False findings | Inconclusive | Account-level findings named | Cost |
 |---|---|---|---|---|---|---|
 | `20261111-123208-lifecycle-bench-meta` (first ever) | 14 / 18 | 0 | 1 | 3 | 17 / 17, precision 81 % | $0.99 |
 | `20261112-125816-lifecycle-bench-meta` | **17 / 18** | 0 | 0 | 1 | 17 / 17, precision 100 % | $0.77 |
