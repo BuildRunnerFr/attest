@@ -237,6 +237,17 @@ def render(tpl: str, lang: str, **kw):
     return render_template_string(tpl, css=CSS, s=S[lang], lang=lang, colon=colon(lang), **kw)
 
 
+@app.before_request
+def own_pages_only():
+    """Le Studio ne répond qu'à ses propres pages : un autre site ouvert dans le même navigateur ne doit pouvoir ni lui
+    envoyer un formulaire (appel payant), ni le joindre sous un autre nom que celui de cette machine."""
+    own = request.host_url.rstrip("/")
+    if request.host.split(":")[0] not in ("127.0.0.1", "localhost"):
+        abort(403)
+    if request.method == "POST" and request.headers.get("Origin", own) != own:
+        abort(403)
+
+
 @app.get("/")
 def index():
     lang = lang_of()
