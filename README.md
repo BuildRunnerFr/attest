@@ -116,8 +116,8 @@ Details, how to run them, and what the first runs got wrong: [docs/TARGETS.md](d
 
 ## Quickstart
 
-Requires Python 3.11+ (tested on 3.12 and 3.13). No API key needed to try it: the `mock` backend runs offline.
-Mock mode returns canned, partly French text; real English outputs are in [`examples/`](examples/) and on the
+Requires Python 3.11+ (CI runs the tests on 3.11, 3.12 and 3.13). No API key needed to try it: the `mock` backend
+runs offline and returns canned, partly French text; real English outputs are in [`examples/`](examples/) and on the
 [`real-results`](https://github.com/BuildRunnerFr/attest/tree/real-results) branch.
 
 ```bash
