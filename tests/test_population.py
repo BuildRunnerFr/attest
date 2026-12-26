@@ -124,10 +124,12 @@ def test_bench_reads_named_offender_list_in_observed():
 def test_library_psi47_matches_ground_truth_on_every_scenario(lab):
     """Le script PSI-4.7 de la bibliothèque (écrit par le modèle, rejoué tel quel) désigne exactement les comptes
     génériques de la vérité terrain sur les 10 scénarios, annuaires paginés compris. Sans modèle."""
-    from pathlib import Path
-    from attest import config
+    from attest import catalog, config
     from lab import scenarios
-    code = next(Path(config.ROOT / "library").glob("PSI-4.7-*.py")).read_text(encoding="utf-8")
+    # Une règle a un script par cible (console et Keycloak) : celui de la console se retrouve par sa clé.
+    controls = json.loads((config.ROOT / "controls" / "AUD-2026-IAM-01.en.json").read_text(encoding="utf-8"))["controls"]
+    c = next(c for c in controls if c["rule"] == "PSI-4.7")
+    code = (config.ROOT / "library" / f"{catalog._safe(c['rule'])}-{catalog.script_key(c)}.py").read_text(encoding="utf-8")
     for sc in scenarios.build():
         _reset(lab, sc["id"])
         want = sorted(scenarios.generic_admins(sc["users"]))
