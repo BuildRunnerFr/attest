@@ -188,7 +188,7 @@ exigences/       the framework: excerpts of DORA and RTS 2024/1774 (library/) an
 mission/         engagement letter (scope, owner, auditor, classification, remediation deadlines)
 controls/        work programmes drafted by AI, kept for auditor review
 library/         test scripts kept for review and replay (continuous control monitoring)
-docs/            architecture and threat model, business case, demo script
+docs/            architecture and threat model, business case, demo setup
 tests/           unit and end-to-end tests (mock mode, also run in CI)
 examples/        sealed reports of the first benchmark run with the real models
 ops/             scripts behind the real runs: spending cap, publishing, Keycloak start-up
