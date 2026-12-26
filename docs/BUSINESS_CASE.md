@@ -25,7 +25,7 @@ Figures marked **(assumption)** are illustrative and must be replaced with inter
 
 Every run measures its own tokens and prices them from `pricing.toml` (report, annex C). List prices used:
 Muse Spark 1.3 **$1.25 / $4.25 per million input / output tokens** (source cited in `pricing.toml`).
-SAM 3.1 price was not found in public sources: fill it in from the Meta console.
+SAM 3.1 **$2.50 per 1,000 images** (same source, checked on 26 December 2026). The run costs below are Muse Spark only.
 
 **Measured on a real run** (ledger run `20261103-234915-iam-meta`, 3 November 2026, Meta Model API in GitHub Actions,
 English, 7 controls, cached work programme and scripts, remediation with demo pre-approvals — figures from that run's
@@ -36,7 +36,7 @@ English, 7 controls, cached work programme and scripts, remediation with demo pr
 | Muse Spark 1.3 calls | 18 |
 | Tokens | 22,585 input · 21,815 output (reasoning makes output large) |
 | Muse Spark cost | **$0.121** for the whole engagement, ≈ $0.0067 per call |
-| SAM 3.1 | 12 images, 12.6 s of model time in total; price not public (the spending cap counts it with a conservative estimate) |
+| SAM 3.1 | 12 images, 12.6 s of model time in total; about $0.03, not included in the $0.121 above |
 | Wall-clock | 41 s to test and evidence 7 controls · 22 s to re-test 5 fixes · 77 s end to end (no human wait: changes were pre-approved for the demo) |
 
 The first real run on 2 November 2026 (interactive approval, see [`examples/README.md`](../examples/README.md))
@@ -56,7 +56,7 @@ Estimates for other runs **(assumption: scaled from the measurements above, not 
 
 **At scale (assumption)**: 150 critical systems × 10 configuration controls, tested monthly = 1,500 control tests a month.
 At ≈ $0.007 per monitoring control test (assumption: the average cost per Muse Spark call measured in
-`20261103-234915-iam-meta`), that is **≈ $10 a month** of model cost on the API. **Muse Glimmer** is a supported local
+`20261103-234915-iam-meta`), that is **≈ $10 a month** of Muse Spark cost on the API, plus ≈ $4 for SAM 3.1 (one image per test). **Muse Glimmer** is a supported local
 backend in Attest but has **not yet been benchmarked on real hardware**; if it is served internally, the marginal model
 cost becomes GPU time the bank already operates (assumption, to be measured in the pilot).
 

@@ -10,7 +10,9 @@ spreadsheets, re-checked by hand months later. Attest turns it into a sealed, re
 `20261104-083850-iam-meta`, a full IAM console audit (7 controls tested, 6 non-compliances, 5 fixes applied after a
 demo pre-approval and re-tested compliant, sealed report) took 62 s and $0.13 of Muse Spark calls.
 
-Measured on real runs with the Meta Model API (ids from our [run ledger](https://github.com/BuildRunnerFr/attest/blob/real-results/ledger.jsonl); Muse Spark cost, SAM 3.1 has no public price).
+Measured on real runs with the Meta Model API (ids from our [run ledger](https://github.com/BuildRunnerFr/attest/blob/real-results/ledger.jsonl)).
+Costs are for Muse Spark only. At Meta's published price ($2.50 per 1,000 images, checked on 26 December 2026), SAM 3.1
+adds $0.03 per IAM audit, $0.13–0.17 per benchmark run and $0.01–0.03 per code audit.
 Each ledger entry carries the GitHub Actions `workflow_run` id of the run that produced it, viewable at
 `https://github.com/BuildRunnerFr/attest/actions/runs/<workflow_run>`:
 

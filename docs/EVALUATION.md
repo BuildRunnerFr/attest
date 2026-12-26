@@ -92,7 +92,7 @@ Fixed after the submission (11 Nov 2026), in three deterministic steps rather th
 | **Muse Spark 1.3 + SAM 3.1**, stability run (4 Nov 2026, ledger `20261104-095918-bench-meta`) | 56 | **100 %** | **0** | **0** | 71 % (181/256) / **100 %** | 1/1 | $0.51 for 8 systems, 312 s |
 | **Muse Spark 1.3 + SAM 3.1**, stability run (4 Nov 2026, ledger `20261104-115711-bench-meta`) | 56 | **100 %** | **0** | **0** | 69 % (176/256) / **100 %** | 1/1 | $0.52 for 8 systems, 384 s |
 
-Costs are the Muse Spark tokens priced from `pricing.toml`; SAM 3.1 has no published price yet, so the spending cap counts it with a conservative estimate instead.
+Costs are the Muse Spark tokens priced from `pricing.toml`. SAM 3.1 is not included: at Meta's price on 26 December 2026 ($2.50 per 1,000 images) it adds $0.13 to $0.17 per benchmark run (50 to 69 images). `pricing.toml` now has this price, so later runs will include it.
 
 The code-repository target (Attest Studio) is not yet part of this set; the next step is a compliant twin of `paiement-api` with labelled flaws, scored the same way.
 
